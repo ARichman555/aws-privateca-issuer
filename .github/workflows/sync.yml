@@ -4,24 +4,28 @@ name: Sync
 on:
   push:
     branches:
-      - 'main'
+      - 'chart-lock-test'
     paths:
       - 'README.md'
 
 env:
   GITHUB_USER_NAME: github-actions
   GITHUB_USER_EMAIL: github-actions@github.com
-  GH_PAGES_BRANCH: gh-pages
+  GH_PAGES_BRANCH: chart-lock-test-pages
 
 jobs:
   sync-readme:
     if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
+    environment: chart-publish
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           ref: ${{ env.GH_PAGES_BRANCH }}
+          ssh-key: ${{ secrets.CHART_DEPLOY_KEY }}
       - name: Push README to gh-pages branch
         run: |
           git config user.name "$GITHUB_USER_NAME"

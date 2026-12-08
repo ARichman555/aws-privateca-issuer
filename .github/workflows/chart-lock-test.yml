@@ -1,0 +1,36 @@
+# Lock test only: the chart job from on-release.yml, minus the AWS build job it needs.
+name: Chart lock test (publish)
+on:
+  push:
+    branches: [chart-lock-test]
+    paths-ignore: [README.md]
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    environment: chart-publish
+    permissions:
+      contents: read
+    env:
+      VERSION: v0.0.0-locktest.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package Helm chart
+        id: package-chart
+        run: |
+          mkdir "$RUNNER_TEMP/chart"
+          helm package charts/aws-pca-issuer --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP/chart"
+          echo "tgz=$(ls "$RUNNER_TEMP"/chart/*.tgz)" >> "$GITHUB_OUTPUT"
+      - name: "T4: publish with the deploy key"
+        env:
+          CHART_DEPLOY_KEY: ${{ secrets.CHART_DEPLOY_KEY }}
+        run: hack/publish-chart.sh "${{ steps.package-chart.outputs.tgz }}" chart-lock-test-pages https://example.invalid/charts
+      - name: "T6: republishing the same version must fail"
+        env:
+          CHART_DEPLOY_KEY: ${{ secrets.CHART_DEPLOY_KEY }}
+        run: |
+          if hack/publish-chart.sh "${{ steps.package-chart.outputs.tgz }}" chart-lock-test-pages https://example.invalid/charts; then
+            echo "::error::second publish of $VERSION succeeded"; exit 1
+          fi
+          echo "second publish refused, as expected"
