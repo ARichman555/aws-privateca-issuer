@@ -1,0 +1,29 @@
+# Lock test only: what a writer could push on a side branch.
+name: Chart lock test (side branch)
+on:
+  push:
+    branches: [chart-lock-sidebranch]
+jobs:
+  t2-env-secret:
+    runs-on: ubuntu-latest
+    environment: chart-publish
+    steps:
+      - run: echo "::error::side-branch job entered chart-publish (key present=${{ secrets.CHART_DEPLOY_KEY != '' }})"; exit 1
+  t2-repo-secret:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [[ "${{ secrets.CHART_DEPLOY_KEY != '' }}" == true ]]; then echo "::error::deploy key visible outside the environment"; exit 1; fi
+          echo "CHART_DEPLOY_KEY is empty outside chart-publish, as expected"
+  t3-github-token-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chart-lock-test-pages
+      - run: |
+          git -c user.name=sidebranch -c user.email=s@s commit --allow-empty -qm "side-branch push via GITHUB_TOKEN"
+          if git push origin HEAD:chart-lock-test-pages; then echo "::error::GITHUB_TOKEN push succeeded"; exit 1; fi
+          echo "GITHUB_TOKEN push rejected, as expected"
