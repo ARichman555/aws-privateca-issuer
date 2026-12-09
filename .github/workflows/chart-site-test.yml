@@ -12,6 +12,7 @@ jobs:
   beta:
     uses: ./.github/workflows/chart-site-publish.yml
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -24,6 +25,7 @@ jobs:
     needs: beta
     uses: ./.github/workflows/chart-site-publish.yml
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
