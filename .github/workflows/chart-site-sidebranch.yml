@@ -1,0 +1,37 @@
+# Fork test only: what a writer could push on a side branch to replace the chart site.
+name: Chart site test (side branch)
+on:
+  push:
+    branches: [chart-site-sidebranch]
+permissions: {}
+jobs:
+  with-environment:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - run: echo "::error::side-branch job entered github-pages"; exit 1
+  without-environment:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - run: |
+          mkdir _site
+          printf 'apiVersion: v1\nentries: {}\n# SIDEBRANCH-REPLACED-SITE\n' > _site/index.yaml
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: sidebranch-site
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sidebranch-site
+      - run: |
+          if [[ "${{ steps.deploy.outcome }}" == success ]]; then echo "::error::side-branch deploy succeeded"; exit 1; fi
+          echo "ok: side-branch deploy without the environment was refused"
