@@ -1,0 +1,13 @@
+name: OIDC dump prt B
+on:
+  pull_request_target:
+    types: [opened]
+    branches: [main]
+jobs:
+  reusable:
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/dump-reusable.yml
+    with:
+      ctx: "B-prt-local-reusable"
