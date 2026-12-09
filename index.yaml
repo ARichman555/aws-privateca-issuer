@@ -221,4 +221,14 @@ entries:
     urls:
     - https://raw.githubusercontent.com/ARichman555/aws-privateca-issuer/chart-lock-test-pages/aws-privateca-issuer-v0.0.0-checkout-test.1.tgz
     version: v0.0.0-checkout-test.1
-generated: "2026-12-09T21:03:05.136513184Z"
+  - apiVersion: v2
+    appVersion: v0.0.0-action-test.2
+    created: "2026-12-09T21:31:35.41744276Z"
+    description: An addon for cert-manager to sign certificates using AWS PCA
+    digest: 4f6fe012034ad4ca6715989af40ad48a30a05b3527094ec50cb654d5d78fa294
+    name: aws-privateca-issuer
+    type: application
+    urls:
+    - https://raw.githubusercontent.com/ARichman555/aws-privateca-issuer/chart-lock-test-pages/aws-privateca-issuer-v0.0.0-action-test.2.tgz
+    version: v0.0.0-action-test.2
+generated: "2026-12-09T21:31:35.416477093Z"
