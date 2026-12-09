@@ -1,0 +1,15 @@
+name: OIDC dump nest A
+on:
+  workflow_call:
+    inputs:
+      ctx:
+        type: string
+        required: true
+jobs:
+  call-b:
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/dump-reusable.yml
+    with:
+      ctx: ${{ inputs.ctx }}
