@@ -1,0 +1,61 @@
+# Fork test only: publishes beta then release in one run, the way on-push-to-main does,
+# then checks what Pages serves.
+name: Chart site test
+on:
+  push:
+    branches: [chart-lock-test]
+    paths:
+      - .github/workflows/chart-site-*.yml
+      - hack/build-chart-site.sh
+permissions: {}
+jobs:
+  beta:
+    uses: ./.github/workflows/chart-site-publish.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      channel: beta
+      version: v0.0.0-site.${{ github.run_number }}-beta
+      seed_release_ref: chart-lock-seed-release
+      seed_beta_ref: chart-lock-test-pages
+  release:
+    needs: beta
+    uses: ./.github/workflows/chart-site-publish.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      channel: release
+      version: v0.0.0-site.${{ github.run_number }}
+  verify:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RUN: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Both channels serve their new chart, and the beta one survived the release deploy
+        run: |
+          SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          sleep 30
+          for t in "$SITE/beta v0.0.0-site.$RUN-beta" "$SITE v0.0.0-site.$RUN" "$SITE v1.14.0" "$SITE/beta v1.14.0-4-gc772b6c"; do
+            read -r repo version <<<"$t"
+            helm pull aws-privateca-issuer --repo "$repo" --version "$version" -d "$RUNNER_TEMP/pull"
+            echo "ok: $version from $repo"
+          done
+          curl -fsS "$SITE/" | grep -q "AWS Private CA Issuer" && echo "ok: README page renders"
+      - name: "Republishing a version must fail"
+        run: |
+          SITE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          helm package charts/aws-pca-issuer --version "v0.0.0-site.$RUN" --app-version "v0.0.0-site.$RUN" --destination "$RUNNER_TEMP/again"
+          if hack/build-chart-site.sh "$SITE" "$RUNNER_TEMP/site" release "$RUNNER_TEMP"/again/*.tgz; then
+            echo "::error::republish of v0.0.0-site.$RUN was accepted"; exit 1
+          fi
+          echo "ok: republish refused"

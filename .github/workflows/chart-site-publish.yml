@@ -1,0 +1,83 @@
+name: Publish chart site
+on:
+  workflow_call:
+    inputs:
+      channel:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      seed_release_ref:
+        description: Branch to seed the release channel from when the site has none yet (one-time migration)
+        required: false
+        type: string
+        default: ''
+      seed_beta_ref:
+        description: Branch to seed the beta channel from when the site has none yet (one-time migration)
+        required: false
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: chart-site
+      cancel-in-progress: false
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: inputs.seed_release_ref != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.seed_release_ref }}
+          path: _seed/release
+          persist-credentials: false
+      - if: inputs.seed_beta_ref != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.seed_beta_ref }}
+          path: _seed/beta
+          persist-credentials: false
+      - name: Package Helm chart
+        id: package
+        run: |
+          helm package charts/aws-pca-issuer --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP/chart"
+          echo "tgz=$(ls "$RUNNER_TEMP"/chart/*.tgz)" >> "$GITHUB_OUTPUT"
+      - name: Build site
+        env:
+          CHART_TGZ: ${{ steps.package.outputs.tgz }}
+          SEED_DIR_RELEASE: ${{ inputs.seed_release_ref != '' && '_seed/release' || '' }}
+          SEED_DIR_BETA: ${{ inputs.seed_beta_ref != '' && '_seed/beta' || '' }}
+          SEED_URL_FROM_RELEASE: https://cert-manager.github.io/aws-privateca-issuer
+          SEED_URL_FROM_BETA: https://raw.githubusercontent.com/cert-manager/aws-privateca-issuer/gh-pages-beta
+        run: |
+          SITE_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          hack/build-chart-site.sh "$SITE_URL" chart-site "$CHANNEL" "$CHART_TGZ"
+          cp hack/chart-site/_config.yml chart-site/_config.yml
+          cp README.md chart-site/index.md
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./chart-site
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: chart-site-${{ inputs.channel }}
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: chart-site-${{ inputs.channel }}
