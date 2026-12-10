@@ -202,6 +202,16 @@ entries:
     - https://raw.githubusercontent.com/cert-manager/aws-privateca-issuer/gh-pages-beta/aws-privateca-issuer-v1.9.2-10-ge8bebf3.tgz
     version: v1.9.2-10-ge8bebf3
   - apiVersion: v2
+    appVersion: v0.0.0-nest-prod.1.1
+    created: "2026-12-10T20:01:29.45212645Z"
+    description: An addon for cert-manager to sign certificates using AWS PCA
+    digest: 48bf4d9d29d8cab4b21d168cf0468bcab4e67dd0adce5aa5aa6ca5a0393d508f
+    name: aws-privateca-issuer
+    type: application
+    urls:
+    - https://raw.githubusercontent.com/ARichman555/aws-privateca-issuer/chart-lock-test-pages-2/aws-privateca-issuer-v0.0.0-nest-prod.1.1.tgz
+    version: v0.0.0-nest-prod.1.1
+  - apiVersion: v2
     appVersion: v0.0.0-locktest.1
     created: "2026-12-08T19:20:04.629052828Z"
     description: An addon for cert-manager to sign certificates using AWS PCA
@@ -241,4 +251,4 @@ entries:
     urls:
     - https://raw.githubusercontent.com/ARichman555/aws-privateca-issuer/chart-lock-test-pages/aws-privateca-issuer-v0.0.0-action-test.2.tgz
     version: v0.0.0-action-test.2
-generated: "2026-12-09T21:33:05.066487233Z"
+generated: "2026-12-10T20:01:29.450492783Z"
