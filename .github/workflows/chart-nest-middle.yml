@@ -29,13 +29,11 @@ jobs:
       - name: Digest reached the e2e job
         run: test -n "$CHART_DIGEST" && echo "CHART_DIGEST=$CHART_DIGEST"
       - name: Wait for published chart
-        run: hack/wait-for-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" "$CHART_DIGEST"
-      - name: Fetch as install-chart does
-        run: |
-          FILE=$(hack/fetch-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" "$CHART_DIGEST")
-          helm show chart "$FILE"
+        run: hack/wait-for-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" "$CHART_DIGEST" /tmp/chart/aws-privateca-issuer-$CHART_VERSION.tgz
+      - name: Install path reads the verified file
+        run: helm show chart /tmp/chart/aws-privateca-issuer-$CHART_VERSION.tgz
       - name: A wrong digest is refused
         run: |
-          if hack/fetch-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" 0000000000000000000000000000000000000000000000000000000000000000; then
+          if ATTEMPTS=1 DELAY=0 hack/wait-for-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" 0000000000000000000000000000000000000000000000000000000000000000 /tmp/bad/chart.tgz; then
             echo "::error::wrong digest accepted"; exit 1
           fi
