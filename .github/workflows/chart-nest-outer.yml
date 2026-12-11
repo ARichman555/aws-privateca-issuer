@@ -1,0 +1,25 @@
+name: Chart publish test (nested lanes)
+on:
+  push:
+    branches: [chart-lock-test]
+    paths: [.github/workflows/chart-nest-*.yml]
+  workflow_dispatch:
+
+jobs:
+  beta:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/chart-nest-middle.yml
+    with:
+      version: v0.0.0-nest-beta.${{ github.run_number }}.${{ github.run_attempt }}
+      chart_branch: chart-lock-test-pages
+    secrets: inherit
+  prod:
+    needs: beta
+    permissions:
+      contents: read
+    uses: ./.github/workflows/chart-nest-middle.yml
+    with:
+      version: v0.0.0-nest-prod.${{ github.run_number }}.${{ github.run_attempt }}
+      chart_branch: chart-lock-test-pages-2
+    secrets: inherit

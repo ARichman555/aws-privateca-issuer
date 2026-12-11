@@ -1,0 +1,41 @@
+name: middle
+on:
+  workflow_call:
+    inputs:
+      version: {required: true, type: string}
+      chart_branch: {required: true, type: string}
+jobs:
+  publish:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/chart-nest-release.yml
+    with:
+      version: ${{ inputs.version }}
+      chart_branch: ${{ inputs.chart_branch }}
+      charts_url: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.chart_branch }}
+    secrets: inherit
+
+  e2e:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CHART_REPOSITORY: https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.chart_branch }}
+      CHART_VERSION: ${{ inputs.version }}
+      CHART_DIGEST: ${{ needs.publish.outputs.chart_digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Digest reached the e2e job
+        run: test -n "$CHART_DIGEST" && echo "CHART_DIGEST=$CHART_DIGEST"
+      - name: Wait for published chart
+        run: hack/wait-for-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" "$CHART_DIGEST"
+      - name: Fetch as install-chart does
+        run: |
+          FILE=$(hack/fetch-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" "$CHART_DIGEST")
+          helm show chart "$FILE"
+      - name: A wrong digest is refused
+        run: |
+          if hack/fetch-chart.sh "$CHART_REPOSITORY" "$CHART_VERSION" 0000000000000000000000000000000000000000000000000000000000000000; then
+            echo "::error::wrong digest accepted"; exit 1
+          fi
