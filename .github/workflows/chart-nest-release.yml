@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      chart_digest: ${{ steps.digest.outputs.chart_digest }}
+      chart_digest: ${{ steps.publish.outputs.chart_digest }}
     env:
       VERSION: ${{ inputs.version || github.ref_name }}
       CHART_BRANCH: ${{ inputs.chart_branch || 'gh-pages' }}
@@ -41,7 +41,8 @@ jobs:
           name: helm-chart-${{ inputs.chart_branch || 'gh-pages' }}
           path: charts/
       - name: Publish Helm chart
-        uses: aws-pca-k8s-plugin-ops-admin/helm-gh-pages@5bf75ea50cb40e7bc992b34e2398080dce9c7d23
+        id: publish
+        uses: aws-pca-k8s-plugin-ops-admin/helm-gh-pages@96a2992216b7b8ede1b637275bd3939212da3f3a
         with:
           ssh_key: ${{ secrets.CHART_DEPLOY_KEY }}
           branch: ${{ env.CHART_BRANCH }}
@@ -49,10 +50,3 @@ jobs:
           linting: "off"
           app_version: ${{ env.VERSION }}
           chart_version: ${{ env.VERSION }}
-      - name: Record published chart digest
-        id: digest
-        run: |
-          git clone --quiet --depth 1 --branch "$CHART_BRANCH" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/charts"
-          DIGEST=$(sha256sum "$RUNNER_TEMP/charts/aws-privateca-issuer-$VERSION.tgz" | cut -d' ' -f1)
-          echo "Published aws-privateca-issuer-$VERSION.tgz with sha256 $DIGEST"
-          echo "chart_digest=$DIGEST" >> "$GITHUB_OUTPUT"
